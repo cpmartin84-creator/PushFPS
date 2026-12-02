@@ -170,7 +170,9 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
     // (5090 field log 57: 4K->4K VSR cost ~8.7 ms a frame and pushed 60 fps over budget).
     const bool nativeVideoRestore=request.sr&&!request.stillImage&&!request.uncompressedSource&&request.nvidiaAdapter&&
         ngxVideoSr(settings.videoSrQuality);
-    desc.enableSr=(plan.srApplied||nativeVideoRestore)&&(request.nvidiaAdapter||vendorNeutralVideoSr(settings.videoSrQuality));
+    // Deblur is asked for by name, so it also runs on raw capture already at the target size.
+    const bool sameSizeDeblur=request.sr&&!request.stillImage&&request.nvidiaAdapter&&sameSizeVideoSr(settings.videoSrQuality);
+    desc.enableSr=(plan.srApplied||nativeVideoRestore||sameSizeDeblur)&&(request.nvidiaAdapter||vendorNeutralVideoSr(settings.videoSrQuality));
     desc.enableNr=request.nr&&(request.nvidiaAdapter||request.amdNr)&&(!settings.nrLayerCount||settings.activeNrLayerCount()>0);
     desc.nrBeforeSr=!request.stillImage&&!request.exportJob&&lowLatency&&desc.enableNr&&desc.enableSr;
     desc.enableNvofStandalone=desc.enableNr;
