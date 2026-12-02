@@ -773,7 +773,10 @@ bool EnhanceGraph::initialize(const EnhanceGraphDesc& desc)
     veyra::log::info("resolution",std::format("source={}x{} base={}x{} nr={}x{} flow={}x{} fg={}x{} output={}x{}",srcW_,srcH_,workW_,workH_,nrW_,nrH_,nvofW_,nvofH_,workW_,workH_,workW_,workH_));
     veyra::log::info("pipeline-order",desc.splitNrAcrossSr()?"NR(source) -> SR -> NR(work) -> FG (node preview)":desc.nrBeforeSr?"NR -> residual(source) -> SR -> FG (experimental preview)":"SR -> NR -> residual -> FG");
     if(!desc.videoHdr.valid()||(desc.hdrOutput&&!desc.hdrInput&&!desc.convertVideoHdr())){veyra::log::error("hdr","HDR output requires native HDR input or explicit Video HDR conversion");return false;}
-    const bool videoRestore=!desc.stillImage&&desc.videoSrQuality>=1&&desc.videoSrQuality<=4;
+    // Deblur runs on a source already at the target size, like the standard restore.
+    const bool deblur=engine::sameSizeVideoSr(desc.videoSrQuality)||(desc.dualSr&&engine::sameSizeVideoSr(desc.dualSrQuality));
+    if(deblur&&desc.enableSr&&(desc.dualSr||srInW_!=srOutW_||srInH_!=srOutH_)){veyra::log::error("resolution",std::format("RTX Video deblur needs equal input and output size, got {}x{} -> {}x{}",srInW_,srInH_,srOutW_,srOutH_));return false;}
+    const bool videoRestore=!desc.stillImage&&((desc.videoSrQuality>=1&&desc.videoSrQuality<=4)||deblur);
     srEnabled_ = desc.enableSr && (srcW_ != workW_ || srcH_ != workH_ || videoRestore || srPrescaleActive() || srResolveActive());
     lmxxfNr_ = context_.adapter().vendorId == 0x1002 || desc.nrRuntime == engine::NrRuntime::LmxxfAmd;
     if(context_.adapter().vendorId==0x1002 && desc_.opticalFlowBackend==engine::OpticalFlowBackend::Nvidia)
