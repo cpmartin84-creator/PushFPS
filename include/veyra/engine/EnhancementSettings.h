@@ -108,10 +108,13 @@ inline constexpr uint32_t kDefaultVideoSrQuality=2;
 // Every family runs the supersample shrink; double SR takes every SR backend
 // (DLSS SR and FSR too, 2026-11-08). Only the standard family restores a source
 // already at the target size.
-enum class VideoSrFamily : uint32_t { Standard = 0, HighBitrate = 1, Streaming = 2 };
-inline constexpr uint32_t kVideoSrFamilyCount=3;
+// Deblur 12..15 (VFX SDK Deblur_Low..Ultra) is a same-size clean-up: the SDK
+// rejects it unless the output size equals the input size.
+enum class VideoSrFamily : uint32_t { Standard = 0, HighBitrate = 1, Streaming = 2, Deblur = 3 };
+inline constexpr uint32_t kVideoSrFamilyCount=4;
+constexpr bool sameSizeVideoSr(uint32_t q){return q>=12&&q<=15;}
 constexpr bool ngxVideoSr(uint32_t q){return q>=1&&q<=4;}
-constexpr bool vfxVideoSr(uint32_t q){return (q>=16&&q<=19)||q==21||q==23;}
+constexpr bool vfxVideoSr(uint32_t q){return (q>=12&&q<=19)||q==21||q==23;}
 constexpr bool vfxVideoSrNeedsAmpere(uint32_t q){return q==21||q==23;}
 constexpr bool rtxVideoSr(uint32_t q){return ngxVideoSr(q)||vfxVideoSr(q);}
 constexpr bool validVideoSrQuality(uint32_t q){return q<=kVideoSrNis||vfxVideoSr(q);}
@@ -119,15 +122,15 @@ constexpr bool validVideoSrQuality(uint32_t q){return q<=kVideoSrNis||vfxVideoSr
 constexpr bool vendorNeutralVideoSr(uint32_t q){return q==kVideoSrFsr||q==kVideoSrNis;}
 // DLSS SR and FSR are temporal: they read the SR motion source. RTX Video SR is spatial.
 constexpr bool temporalVideoSr(uint32_t q){return q==0||q==kVideoSrFsr;}
-inline constexpr uint32_t kVfxVideoSrQualities[]={16,17,18,19,21,23};
+inline constexpr uint32_t kVfxVideoSrQualities[]={12,13,14,15,16,17,18,19,21,23};
 constexpr VideoSrFamily videoSrFamily(uint32_t q){
-    return q>=16&&q<=19?VideoSrFamily::HighBitrate:q==21||q==23?VideoSrFamily::Streaming:VideoSrFamily::Standard;
+    return q>=12&&q<=15?VideoSrFamily::Deblur:q>=16&&q<=19?VideoSrFamily::HighBitrate:q==21||q==23?VideoSrFamily::Streaming:VideoSrFamily::Standard;
 }
-constexpr uint32_t videoSrTier(uint32_t q){return q>=16&&q<=19?q-15:q==21?2u:q==23?4u:q;}
+constexpr uint32_t videoSrTier(uint32_t q){return q>=12&&q<=15?q-11:q>=16&&q<=19?q-15:q==21?2u:q==23?4u:q;}
 // Streaming has no low or high tier: low and medium give medium, high and ultra give ultra.
 constexpr uint32_t videoSrQualityFor(VideoSrFamily family,uint32_t tier){
     tier=tier<1?1u:tier>4?4u:tier;
-    return family==VideoSrFamily::HighBitrate?15u+tier:family==VideoSrFamily::Streaming?(tier<=2?21u:23u):tier;
+    return family==VideoSrFamily::Deblur?11u+tier:family==VideoSrFamily::HighBitrate?15u+tier:family==VideoSrFamily::Streaming?(tier<=2?21u:23u):tier;
 }
 // DLSS SR model (videoSrQuality 0 only): 0 = DLSS 4 transformer (preset K,
 // what DLSS SR always used here), 1 = DLSS 4.5 second-generation transformer
