@@ -133,7 +133,7 @@ static QVariantMap scanEffectCapabilities() {
     for (int i = 1; i <= 4; ++i) add("sr" + QString::number(i), H::Nvidia, exists(nr / "nvngx_vsr.dll"), QObject::tr("需要 NVIDIA RTX 显卡"));
     // RTX Video SR high bitrate / streaming: Video Effects VideoSuperRes, from the VFG runtime directory.
     const bool vfxSr = pipeline::VfxSrBackend::runtimeAvailable(nr.wstring());
-    for (int q : {16, 17, 18, 19}) add("sr" + QString::number(q), H::Nvidia, vfxSr, QObject::tr("需要 NVIDIA RTX 显卡"));
+    for (int q : {12, 13, 14, 15, 16, 17, 18, 19}) add("sr" + QString::number(q), H::Nvidia, vfxSr, QObject::tr("需要 NVIDIA RTX 显卡"));
     for (int q : {21, 23}) add("sr" + QString::number(q), H::NvidiaAmpere, vfxSr, QObject::tr("需要 NVIDIA RTX 30 及更新显卡"));
     add("sr5", H::CrossVendor, fsrLoader && exists(fsr / "amd_fidelityfx_upscaler_dx12.dll"), QObject::tr("需要支持 DirectX 12 的硬件显卡"));
     // PushFPS: NVIDIA Image Scaling ships as shaders next to the program (no runtime DLL).
@@ -292,7 +292,7 @@ QVariantList QmlPlayerBridge::srBackendChoices() const {
     // separately. Availability follows each family's runtime.
     struct Entry { QString id; int capability; QString label; };
     for (const auto& entry : std::initializer_list<Entry>{{"0", 0, "DLSS SR"}, {"rtx", 4, tr("RTX 视频超分 · 标准")},
-            {"rtx-hb", 16, tr("RTX 视频超分 · 高码率")}, {"rtx-st", 21, tr("RTX 视频超分 · 流媒体")},
+            {"rtx-hb", 16, tr("RTX 视频超分 · 高码率")}, {"rtx-st", 21, tr("RTX 视频超分 · 流媒体")}, {"rtx-db", 12, tr("RTX 视频超分 · 去模糊")},
             {"5", 5, effectGpu().vendor == 0x1002 ? tr("FSR 3.1 / 4 · 自动兼容") : QString("FSR 3.1")},
             {"6", 6, QStringLiteral("NVIDIA Image Scaling (NIS)")}}) {
         const auto cap = caps.value("sr" + QString::number(entry.capability)).toMap();
