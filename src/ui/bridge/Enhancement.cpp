@@ -86,6 +86,7 @@ QString QmlPlayerBridge::srAlgorithmOf(int quality) const {
     switch(engine::videoSrFamily(unsigned(quality))){
     case engine::VideoSrFamily::HighBitrate:return QStringLiteral("rtx-hb");
     case engine::VideoSrFamily::Streaming:return QStringLiteral("rtx-st");
+    case engine::VideoSrFamily::Deblur:return QStringLiteral("rtx-db");
     default:return QStringLiteral("rtx");
     }
 }
@@ -97,7 +98,8 @@ int QmlPlayerBridge::srTierOf(int quality) const {
 int QmlPlayerBridge::srQualityFor(const QString& algorithm,int tier) const {
     const auto family=algorithm==QLatin1String("rtx")?std::optional(engine::VideoSrFamily::Standard):
         algorithm==QLatin1String("rtx-hb")?std::optional(engine::VideoSrFamily::HighBitrate):
-        algorithm==QLatin1String("rtx-st")?std::optional(engine::VideoSrFamily::Streaming):std::nullopt;
+        algorithm==QLatin1String("rtx-st")?std::optional(engine::VideoSrFamily::Streaming):
+        algorithm==QLatin1String("rtx-db")?std::optional(engine::VideoSrFamily::Deblur):std::nullopt;
     if(family)return int(engine::videoSrQualityFor(*family,tier>=1&&tier<=4?unsigned(tier):engine::kDefaultVideoSrQuality));
     bool ok=false;const int value=algorithm.toInt(&ok);
     return ok&&value>=0&&engine::validVideoSrQuality(unsigned(value))?value:-1;
@@ -117,7 +119,7 @@ QString QmlPlayerBridge::srQualityLabel(int quality,bool withFamily) const {
     const QString tier=tiers[engine::videoSrTier(unsigned(quality))-1];
     if(!withFamily)return tier;
     const auto family=engine::videoSrFamily(unsigned(quality));
-    return (family==engine::VideoSrFamily::HighBitrate?tr("高码率"):family==engine::VideoSrFamily::Streaming?tr("流媒体"):tr("标准"))+QLatin1Char(' ')+tier;
+    return (family==engine::VideoSrFamily::HighBitrate?tr("高码率"):family==engine::VideoSrFamily::Streaming?tr("流媒体"):family==engine::VideoSrFamily::Deblur?tr("去模糊"):tr("标准"))+QLatin1Char(' ')+tier;
 }
 int QmlPlayerBridge::srOutput() const { return int(settings().srOutput); }
 // The double SR reduction works with every SR backend; the supersample shrink
